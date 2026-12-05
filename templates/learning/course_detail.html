@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block page_title %}{{ course.title }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      {% if course.youtube_playlist_id %}
+      <div class="ratio ratio-16x9" style="background:#000;border-radius:var(--radius-lg) var(--radius-lg) 0 0;overflow:hidden;">
+        <iframe
+          id="ytPlayer"
+          src="{{ course.get_youtube_embed_url }}"
+          title="{{ course.title }}"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+          style="border:0;">
+        </iframe>
+      </div>
+      {% else %}
+      <div style="background:linear-gradient(135deg,rgba(253,236,200,0.75),rgba(219,234,254,0.7));border-bottom:1px solid var(--glass-border);height:160px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;display:flex;align-items:center;justify-content:center;">
+        <i class="bi bi-play-circle text-primary" style="font-size:64px;"></i>
+      </div>
+      {% endif %}
+
+      <div class="card-body">
+        <div class="d-flex gap-2 mb-3 flex-wrap">
+          <span class="badge {% if course.level == 'beginner' %}badge-success{% elif course.level == 'intermediate' %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ course.get_level_display }}
+          </span>
+          <span class="badge badge-info"><i class="bi bi-clock"></i> {{ course.duration_hours }}h</span>
+          {% if course.source == 'youtube' %}
+          <span class="badge badge-danger"><i class="bi bi-youtube"></i> YouTube Course Playlist</span>
+          {% endif %}
+          {% if course.channel_name %}
+          <span class="badge badge-secondary"><i class="bi bi-tv"></i> {{ course.channel_name }}</span>
+          {% endif %}
+        </div>
+        <h2 style="font-size:22px;font-weight:700;margin-bottom:10px;">{{ course.title }}</h2>
+        <p style="font-size:14px;line-height:1.7;color:var(--dark);">{{ course.description }}</p>
+
+        {% if course.competencies.all %}
+        <div class="mt-3">
+          <h6 class="fw-semibold">Competencies Covered</h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for c in course.competencies.all %}
+            <span class="badge badge-primary">{{ c.name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if resources %}
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-collection-play text-danger"></i> Course Playlist Lessons ({{ resources|length }})</h5>
+        {% if course.youtube_playlist_url %}
+        <a href="{{ course.youtube_playlist_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">
+          <i class="bi bi-youtube text-danger"></i> Open Full Playlist
+        </a>
+        {% endif %}
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% for res in resources %}
+        <div class="d-flex gap-3 align-items-center p-3 border-bottom" data-lesson-row="{{ res.youtube_video_id }}">
+          <span style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;">
+            {{ forloop.counter }}
+          </span>
+          <div class="flex-grow-1">
+            <div style="font-weight:600;font-size:14px;">{{ res.title }}</div>
+            <div class="text-muted" style="font-size:12px;">
+              {{ res.get_resource_type_display }}
+              {% if enrollment and res.youtube_video_id in enrollment.completed_video_ids %}
+              <span class="badge badge-success ms-1 lesson-watched-badge">✓ Watched</span>
+              {% else %}
+              <span class="badge badge-success ms-1 lesson-watched-badge" style="display:none;">✓ Watched</span>
+              {% endif %}
+            </div>
+          </div>
+          {% if res.youtube_video_id %}
+          <button type="button" class="btn btn-sm btn-primary"
+                  onclick="playLesson('{{ res.youtube_video_id }}', '{{ course.youtube_playlist_id }}')">
+            <i class="bi bi-play-fill"></i> Play
+          </button>
+          {% endif %}
+          {% if res.url %}
+          <a href="{{ res.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card sticky-top" style="top:80px;">
+      <div class="card-body text-center">
+        {% if enrollment %}
+        <div class="mb-2">
+          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Your Progress</div>
+          <div id="progressPercent" style="font-size:38px;font-weight:800;color:var(--primary);">{{ enrollment.progress_percentage|floatformat:0 }}%</div>
+          <div class="progress mt-2 mb-3">
+            <div id="progressBar" class="progress-bar proficient" style="width:{{ enrollment.progress_percentage }}%"></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-3 px-2 py-2 rounded" style="background:rgba(246,240,228,0.7);border:1px solid var(--glass-border);font-size:12.5px;">
+            <span class="text-muted"><i class="bi bi-clock-history"></i> Time Watched</span>
+            <strong id="timeSpentDisplay">{{ enrollment.get_time_spent_display }}</strong>
+          </div>
+          <div id="autoTrackingStatus" class="mb-3" style="font-size:12px;color:var(--secondary);">
+            <i class="bi bi-broadcast"></i> Auto-tracking enabled — press Play to track automatically
+          </div>
+          <div id="completionBadge" style="{% if not enrollment.is_completed %}display:none;{% endif %}margin-bottom:12px;">
+            <span class="badge badge-success" style="font-size:13px;padding:7px 14px;">✓ Course Completed!</span>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm w-100" data-bs-toggle="collapse" data-bs-target="#manualOverrideBox">
+            <i class="bi bi-sliders"></i> Manual Progress Override
+          </button>
+          <div class="collapse mt-3" id="manualOverrideBox">
+            <form method="post" action="{% url 'learning:update_progress' enrollment.pk %}" class="text-start p-3 border rounded bg-light">
+              {% csrf_token %}
+              <div class="mb-2">
+                <label class="form-label">Progress (%)</label>
+                <input type="number" name="progress" class="form-control" min="0" max="100" value="{{ enrollment.progress_percentage|floatformat:0 }}">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Add Hours Spent</label>
+                <input type="number" name="hours" class="form-control" min="0" step="0.5" value="0" placeholder="e.g. 1.5">
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm w-100">Save Manual Update</button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <i class="bi bi-youtube text-danger" style="font-size:48px;"></i>
+        <h5 class="mt-3 mb-2">Ready to Learn?</h5>
+        <p class="text-muted" style="font-size:13px;">Enroll to track your playlist progress and log learning hours.</p>
+        <form method="post" action="{% url 'learning:enroll' course.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-bookmark-plus"></i> Enroll Now
+          </button>
+        </form>
+        {% if course.youtube_playlist_url or course.external_url %}
+        <a href="{{ course.youtube_playlist_url|default:course.external_url }}" target="_blank" rel="noopener" class="btn btn-secondary w-100 mt-2">
+          <i class="bi bi-youtube text-danger"></i> Watch on YouTube
+        </a>
+        {% endif %}
+        {% endif %}
+      </div>
+      <div class="card-footer">
+        <dl class="mb-0" style="font-size:13px;">
+          <dt>Enrolled Students</dt><dd>{{ course.get_enrollment_count }}</dd>
+          <dt>Completions</dt><dd>{{ course.get_completion_count }}</dd>
+          {% if course.video_count %}<dt>Playlist Videos</dt><dd>{{ course.video_count }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let ytPlayer = null;
+let isPlaying = false;
+let pendingSeconds = 0;
+
+function playLesson(videoId, playlistId) {
+  if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+    ytPlayer.loadVideoById(videoId);
+  } else {
+    const iframe = document.getElementById('ytPlayer');
+    if (iframe) {
+      const listParam = playlistId ? `?list=${playlistId}&autoplay=1&rel=0&enablejsapi=1` : '?autoplay=1&rel=0&enablejsapi=1';
+      iframe.src = `https://www.youtube.com/embed/${videoId}${listParam}`;
+    }
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+{% if enrollment %}
+const autoProgressUrl = "{% url 'learning:auto_progress' enrollment.pk %}";
+const csrfToken = "{{ csrf_token }}";
+
+function applyProgressUI(data) {
+  if (!data || !data.success) return;
+  const pct = Math.round(data.progress_percentage || 0);
+  const pctEl = document.getElementById('progressPercent');
+  const barEl = document.getElementById('progressBar');
+  const timeEl = document.getElementById('timeSpentDisplay');
+  const compEl = document.getElementById('completionBadge');
+  if (pctEl) pctEl.textContent = pct + '%';
+  if (barEl) barEl.style.width = pct + '%';
+  if (timeEl && data.time_display) timeEl.textContent = data.time_display;
+  if (compEl && data.is_completed) compEl.style.display = 'block';
+
+  (data.completed_video_ids || []).forEach(vid => {
+    const row = document.querySelector(`[data-lesson-row="${vid}"] .lesson-watched-badge`);
+    if (row) row.style.display = 'inline-flex';
+  });
+}
+
+async function sendAutoProgress(videoEnded = false) {
+  let videoId = '';
+  let videoProgress = 0;
+  if (ytPlayer && typeof ytPlayer.getVideoData === 'function') {
+    try {
+      const vData = ytPlayer.getVideoData();
+      videoId = (vData && vData.video_id) ? vData.video_id : '';
+      const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+      const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+      if (dur > 0) videoProgress = Math.min(1, cur / dur);
+    } catch (e) {}
+  }
+
+  const elapsed = pendingSeconds;
+  pendingSeconds = 0;
+  if (elapsed <= 0 && !videoEnded && videoProgress <= 0) return;
+
+  try {
+    const resp = await fetch(autoProgressUrl, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken,
+      },
+      body: JSON.stringify({
+        elapsed_seconds: elapsed,
+        current_video_id: videoId,
+        video_progress: videoProgress,
+        video_ended: videoEnded,
+      }),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      applyProgressUI(data);
+    }
+  } catch (e) {}
+}
+
+// Tick every 1 second while video is playing, flush every 5 seconds
+setInterval(() => {
+  if (isPlaying && !document.hidden) {
+    pendingSeconds += 1;
+    if (pendingSeconds >= 5) {
+      sendAutoProgress(false);
+    }
+  }
+}, 1000);
+
+window.addEventListener('beforeunload', () => {
+  if (pendingSeconds > 0) sendAutoProgress(false);
+});
+
+// Load YouTube IFrame Player API
+(function loadYT() {
+  if (!document.getElementById('ytPlayer')) return;
+  const tag = document.createElement('script');
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+})();
+
+window.onYouTubeIframeAPIReady = function() {
+  if (!document.getElementById('ytPlayer') || typeof YT === 'undefined') return;
+  ytPlayer = new YT.Player('ytPlayer', {
+    events: {
+      onStateChange: function(event) {
+        const statusEl = document.getElementById('autoTrackingStatus');
+        if (event.data === YT.PlayerState.PLAYING) {
+          isPlaying = true;
+          if (statusEl) statusEl.innerHTML = '<i class="bi bi-record-circle text-success"></i> Tracking watch time live...';
+        } else if (event.data === YT.PlayerState.PAUSED) {
+          isPlaying = false;
+          sendAutoProgress(false);
+          if (statusEl) statusEl.innerHTML = '<i class="bi bi-pause-circle"></i> Paused — progress saved';
+        } else if (event.data === YT.PlayerState.ENDED) {
+          isPlaying = false;
+          sendAutoProgress(true);
+          if (statusEl) statusEl.innerHTML = '<i class="bi bi-check-circle text-success"></i> Lesson completed &amp; saved!';
+        }
+      }
+    }
+  });
+};
+{% endif %}
+</script>
+{% endblock %}

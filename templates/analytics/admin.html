@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Admin Analytics{% endblock %}
+{% block page_title %}Admin Analytics{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon blue"><i class="bi bi-people"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_users }}</div>
+        <div class="stat-card-label">Total Users</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon green"><i class="bi bi-person-check"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_learners }}</div>
+        <div class="stat-card-label">Learners</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon orange"><i class="bi bi-person-plus"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ new_users_30d }}</div>
+        <div class="stat-card-label">New (30 days)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon purple"><i class="bi bi-patch-question"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_quiz_attempts }}</div>
+        <div class="stat-card-label">Quiz Attempts</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon yellow"><i class="bi bi-graph-up"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ quiz_avg }}%</div>
+        <div class="stat-card-label">Avg Quiz Score</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon red"><i class="bi bi-bookmark-check"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ completed_enrollments }}</div>
+        <div class="stat-card-label">Completions</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Department Chart -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-pie-chart text-primary"></i> Department Distribution</h5></div>
+      <div class="card-body">
+        {% if dept_data %}
+        <canvas id="deptChart" height="260"></canvas>
+        {% else %}
+        <p class="text-muted text-center py-4">No department data yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Competency Gap Chart -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-bar-chart text-primary"></i> Average Competency Gaps</h5></div>
+      <div class="card-body">
+        {% if gap_data %}
+        <canvas id="gapChart" height="260"></canvas>
+        {% else %}
+        <p class="text-muted text-center py-4">No competency data yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Gaps Table -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-table text-primary"></i> Competency Gap Summary</h5></div>
+      <div class="card-body" style="padding:0;">
+        <table class="table">
+          <thead><tr><th>Competency</th><th>Avg Gap (%)</th><th>Avg Score (%)</th><th>Gap Severity</th></tr></thead>
+          <tbody>
+            {% for d in gap_data %}
+            <tr>
+              <td style="font-weight:600;">{{ d.competency__name }}</td>
+              <td><span style="font-weight:700;color:{% if d.avg_gap > 40 %}var(--danger){% elif d.avg_gap > 20 %}var(--warning){% else %}var(--secondary){% endif %};">{{ d.avg_gap|floatformat:1 }}%</span></td>
+              <td>{{ d.avg_score|floatformat:1 }}%</td>
+              <td>
+                <span class="badge {% if d.avg_gap > 40 %}badge-danger{% elif d.avg_gap > 20 %}badge-warning{% else %}badge-success{% endif %}">
+                  {% if d.avg_gap > 40 %}Critical{% elif d.avg_gap > 20 %}Moderate{% else %}Minor{% endif %}
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-3 text-muted">No competency assessment data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if dept_data %}
+const deptLabels = [{% for d in dept_data %}"{{ d.name }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const deptCounts = [{% for d in dept_data %}{{ d.learner_count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const colors = ['#1a56db','#0e9f6e','#ff5a1f','#e3a008','#7c3aed','#e02424','#0369a1','#059669'];
+new Chart(document.getElementById('deptChart'), {
+  type: 'doughnut',
+  data: { labels: deptLabels, datasets: [{ data: deptCounts, backgroundColor: colors, borderWidth: 2 }] },
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+{% endif %}
+
+{% if gap_data %}
+const gapLabels = [{% for d in gap_data %}"{{ d.competency__name|truncatechars:18 }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const gapValues = [{% for d in gap_data %}{{ d.avg_gap|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+new Chart(document.getElementById('gapChart'), {
+  type: 'bar',
+  data: {
+    labels: gapLabels,
+    datasets: [{ label: 'Avg Gap (%)', data: gapValues, backgroundColor: '#e02424', borderRadius: 4 }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, max: 100 }, x: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

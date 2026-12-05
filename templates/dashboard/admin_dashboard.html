@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block content %}
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon blue"><i class="bi bi-people"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_users }}</div>
+        <div class="stat-card-label">Total Users</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon green"><i class="bi bi-person-check"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_learners }}</div>
+        <div class="stat-card-label">Learners</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon purple"><i class="bi bi-collection-play"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_courses }}</div>
+        <div class="stat-card-label">Courses</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon orange"><i class="bi bi-bookmark-check"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_enrollments }}</div>
+        <div class="stat-card-label">Enrollments</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon yellow"><i class="bi bi-graph-up"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ avg_competency }}%</div>
+        <div class="stat-card-label">Avg Competency</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon red"><i class="bi bi-check2-circle"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ completion_rate }}%</div>
+        <div class="stat-card-label">Completion Rate</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Department Distribution -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-pie-chart text-primary"></i> Department Distribution</h5></div>
+      <div class="card-body">
+        {% if dept_distribution %}
+        <canvas id="deptChart" height="220"></canvas>
+        {% else %}
+        <p class="text-muted text-center py-4">No department data available.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Competency Gaps -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-exclamation-triangle text-warning"></i> Top Competency Gaps (System-wide)</h5>
+      </div>
+      <div class="card-body">
+        {% if top_gaps %}
+        {% for gap in top_gaps %}
+        <div class="competency-bar">
+          <div class="competency-bar-header">
+            <span class="competency-bar-name">{{ gap.competency__name }}</span>
+            <span class="competency-bar-score">{{ gap.avg_gap|floatformat:1 }}% avg gap</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar gap" style="width:{{ gap.avg_gap|floatformat:0 }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="text-muted text-center py-4">No competency data yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Admin Actions -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-lightning text-primary"></i> Quick Actions</h5></div>
+      <div class="card-body">
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="/admin/accounts/user/" class="btn btn-secondary"><i class="bi bi-people"></i> Manage Users</a>
+          <a href="/admin/competencies/competency/" class="btn btn-secondary"><i class="bi bi-clipboard-data"></i> Manage Competencies</a>
+          <a href="/admin/learning/course/" class="btn btn-secondary"><i class="bi bi-collection-play"></i> Manage Courses</a>
+          <a href="{% url 'assessments:generator' %}" class="btn btn-primary"><i class="bi bi-magic"></i> Generate Quiz</a>
+          <a href="{% url 'analytics:admin' %}" class="btn btn-secondary"><i class="bi bi-graph-up"></i> Full Analytics</a>
+          <a href="/admin/competencies/competencyassessment/" class="btn btn-secondary"><i class="bi bi-clipboard-check"></i> Manage Assessments</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if dept_distribution %}
+<script>
+const deptLabels = [{% for d in dept_distribution %}"{{ d.name }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const deptData = [{% for d in dept_distribution %}{{ d.learner_count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const colors = ['#1a56db','#0e9f6e','#ff5a1f','#e3a008','#7c3aed','#e02424','#0369a1','#059669'];
+
+new Chart(document.getElementById('deptChart'), {
+  type: 'doughnut',
+  data: {
+    labels: deptLabels,
+    datasets: [{ data: deptData, backgroundColor: colors, borderWidth: 2 }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

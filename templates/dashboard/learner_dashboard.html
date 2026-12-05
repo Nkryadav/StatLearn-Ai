@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% block title %}Learner Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+{% if request.user.role == 'admin' or request.user.is_staff %}
+  {% include 'dashboard/admin_dashboard.html' %}
+{% elif request.user.role == 'trainer' %}
+  {% include 'dashboard/trainer_dashboard.html' %}
+{% else %}
+
+<!-- Welcome Banner -->
+<div class="glass-hero-banner">
+  <div style="position:absolute;right:-30px;top:-30px;width:220px;height:220px;background:radial-gradient(circle, rgba(183,121,52,0.16), transparent 70%);border-radius:50%;pointer-events:none;"></div>
+  <h2 style="font-size:23px;font-weight:800;margin:0 0 6px;color:var(--dark);">
+    Welcome back, {{ user.get_full_name|default:user.username }}! 👋
+  </h2>
+  <p style="margin:0;color:var(--gray);font-size:14px;">
+    {{ user.designation|default:"Statistical Professional" }} &nbsp;|&nbsp;
+    {{ user.department.name|default:"India's Official Statistical System" }}
+  </p>
+  <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;">
+    <a href="{% url 'competencies:gap_analysis' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-bar-chart-line"></i> View Gap Analysis
+    </a>
+    <a href="{% url 'assessments:generator' %}" class="btn btn-secondary btn-sm">
+      <i class="bi bi-magic"></i> Generate Quiz
+    </a>
+    <a href="{% url 'chatbot:home' %}" class="btn btn-secondary btn-sm">
+      <i class="bi bi-chat-dots"></i> AI Assistant
+    </a>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon blue"><i class="bi bi-collection-play"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_courses }}</div>
+        <div class="stat-card-label">Enrolled</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon green"><i class="bi bi-check-circle"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ completed_courses }}</div>
+        <div class="stat-card-label">Completed</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon purple"><i class="bi bi-patch-question"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ avg_quiz_score }}%</div>
+        <div class="stat-card-label">Avg Quiz Score</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon orange"><i class="bi bi-graph-up"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ avg_competency }}%</div>
+        <div class="stat-card-label">Competency</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon yellow"><i class="bi bi-clock"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_hours }}h</div>
+        <div class="stat-card-label">Learning Hours</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-card-icon red"><i class="bi bi-exclamation-triangle"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ pending_quizzes|length }}</div>
+        <div class="stat-card-label">Pending Quizzes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Competency Gap Chart -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-bar-chart-line text-primary"></i> Competency Assessment</h5>
+        <a href="{% url 'competencies:gap_analysis' %}" class="btn btn-sm btn-secondary">View Full Report</a>
+      </div>
+      <div class="card-body">
+        {% if gap_data %}
+        <canvas id="competencyChart" height="220"></canvas>
+        {% else %}
+        <div class="text-center py-4">
+          <i class="bi bi-clipboard-data" style="font-size:48px;color:#d1d5db;"></i>
+          <p class="text-muted mt-2">No competency assessments completed yet.</p>
+          <a href="{% url 'competencies:assessment_list' %}" class="btn btn-primary btn-sm">Take Assessment</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-stars text-warning"></i> Recommended for You</h5>
+        <a href="{% url 'learning:recommendations' %}" class="btn btn-sm btn-secondary">See All</a>
+      </div>
+      <div class="card-body" style="padding:12px;">
+        {% if recommendations %}
+        {% for rec in recommendations|slice:":4" %}
+        <div style="padding:12px;border-bottom:1px solid #f3f4f6;{% if forloop.last %}border-bottom:none;{% endif %}">
+          <div class="d-flex align-items-start gap-3">
+            <div style="width:36px;height:36px;background:var(--primary-light);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <i class="bi bi-play-circle text-primary"></i>
+            </div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--dark);">
+                {% if rec.course %}{{ rec.course.title|truncatechars:40 }}{% else %}Learning Resource{% endif %}
+              </div>
+              <div style="font-size:12px;color:var(--gray);margin-top:2px;">{{ rec.reason|truncatechars:60 }}</div>
+              {% if rec.course %}
+              <a href="{% url 'learning:detail' rec.course.pk %}" class="btn btn-primary btn-sm mt-2">View Course</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-center py-4">
+          <i class="bi bi-stars" style="font-size:48px;color:#d1d5db;"></i>
+          <p class="text-muted mt-2 mb-2">Complete a competency assessment to get personalized recommendations.</p>
+          <a href="{% url 'competencies:assessment_list' %}" class="btn btn-primary btn-sm">Get Started</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Quiz Activity -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-clock-history text-primary"></i> Recent Quiz Activity</h5>
+        <a href="{% url 'assessments:history' %}" class="btn btn-sm btn-secondary">View All</a>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% if recent_quizzes %}
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr><th>Quiz</th><th>Score</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for attempt in recent_quizzes %}
+              <tr>
+                <td style="font-weight:500;">{{ attempt.quiz.title|truncatechars:30 }}</td>
+                <td>
+                  <span class="badge {% if attempt.score >= 80 %}badge-success{% elif attempt.score >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+                    {{ attempt.score }}%
+                  </span>
+                </td>
+                <td class="text-muted" style="font-size:12px;">{{ attempt.completed_at|date:"d M Y" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+          <p class="text-muted">No quizzes attempted yet.</p>
+          <a href="{% url 'assessments:quiz_list' %}" class="btn btn-primary btn-sm">Browse Quizzes</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Quizzes -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-hourglass-split text-warning"></i> Pending Assessments</h5>
+        <a href="{% url 'assessments:quiz_list' %}" class="btn btn-sm btn-secondary">View All</a>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% if pending_quizzes %}
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr><th>Quiz</th><th>Difficulty</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for quiz in pending_quizzes %}
+              <tr>
+                <td style="font-weight:500;">{{ quiz.title|truncatechars:30 }}</td>
+                <td><span class="badge badge-info">{{ quiz.get_difficulty_display }}</span></td>
+                <td>
+                  <a href="{% url 'assessments:attempt' quiz.pk %}" class="btn btn-primary btn-sm">Start</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+          <i class="bi bi-check-circle" style="font-size:48px;color:#d1d5db;"></i>
+          <p class="text-muted mt-2">All caught up! No pending quizzes.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if gap_data %}
+<script>
+const labels = {{ chart_labels|safe }};
+const current = {{ chart_current|safe }};
+const required = {{ chart_required|safe }};
+
+new Chart(document.getElementById('competencyChart'), {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [
+      {
+        label: 'Current Score (%)',
+        data: current,
+        backgroundColor: 'rgba(26,86,219,0.7)',
+        borderRadius: 4,
+      },
+      {
+        label: 'Required Score (%)',
+        data: required,
+        backgroundColor: 'rgba(229,231,235,0.9)',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'top' },
+    },
+    scales: {
+      y: { beginAtZero: true, max: 100, grid: { color: '#f3f4f6' } },
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

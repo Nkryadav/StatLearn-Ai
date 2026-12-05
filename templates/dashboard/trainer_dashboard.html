@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Trainer Dashboard{% endblock %}
+{% block page_title %}Trainer Dashboard{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-card-icon blue"><i class="bi bi-collection"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ my_quizzes|length }}</div>
+        <div class="stat-card-label">My Quizzes</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-card-icon orange"><i class="bi bi-clock"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ pending_review }}</div>
+        <div class="stat-card-label">Pending Review</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-card-icon green"><i class="bi bi-file-earmark-text"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ my_docs|length }}</div>
+        <div class="stat-card-label">Uploaded Docs</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="d-flex gap-3 flex-wrap mb-2">
+      <a href="{% url 'documents:upload' %}" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Upload Document</a>
+      <a href="{% url 'assessments:generator' %}" class="btn btn-primary"><i class="bi bi-magic"></i> Generate AI Quiz</a>
+      <a href="{% url 'assessments:quiz_list' %}" class="btn btn-secondary"><i class="bi bi-list-check"></i> Review Quizzes</a>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-collection text-primary"></i> My Recent Quizzes</h5></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Status</th><th>Questions</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for quiz in my_quizzes %}
+              <tr>
+                <td>{{ quiz.title|truncatechars:30 }}</td>
+                <td>
+                  <span class="badge {% if quiz.status == 'published' %}badge-success{% elif quiz.status == 'pending' %}badge-warning{% else %}badge-secondary{% endif %}">
+                    {{ quiz.get_status_display }}
+                  </span>
+                  {% if quiz.is_demo %}<span class="badge badge-demo ms-1">Demo</span>{% endif %}
+                </td>
+                <td>{{ quiz.get_question_count }}</td>
+                <td><a href="{% url 'assessments:quiz_review' quiz.pk %}" class="btn btn-sm btn-secondary">Review</a></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No quizzes yet. Generate one!</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-file-earmark text-primary"></i> My Documents</h5></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Words</th></tr></thead>
+            <tbody>
+              {% for doc in my_docs %}
+              <tr>
+                <td>{{ doc.title|truncatechars:25 }}</td>
+                <td><span class="badge badge-info">{{ doc.file_type|upper }}</span></td>
+                <td>
+                  <span class="badge {% if doc.status == 'ready' %}badge-success{% elif doc.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">
+                    {{ doc.get_status_display }}
+                  </span>
+                </td>
+                <td>{{ doc.word_count }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No documents uploaded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

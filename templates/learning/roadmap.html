@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Learning Roadmap{% endblock %}
+{% block page_title %}My Learning Roadmap{% endblock %}
+{% block content %}
+
+<div class="row g-4">
+  <!-- Roadmap Overview -->
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5><i class="bi bi-map text-primary"></i> Personalized Learning Path</h5>
+      </div>
+      <div class="card-body">
+        {% if gaps %}
+        <p class="text-muted mb-4">Your learning roadmap is generated based on your competency gap analysis. Focus on the highest-priority areas first.</p>
+
+        {% for lc in gaps %}
+        <div class="mb-4" style="border-left:3px solid {% if lc.gap_percentage > 40 %}var(--danger){% elif lc.gap_percentage > 20 %}var(--warning){% else %}var(--primary){% endif %};padding-left:16px;">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 style="font-weight:700;margin-bottom:4px;">{{ lc.competency.name }}</h6>
+              <span class="badge {% if lc.gap_percentage > 40 %}badge-danger{% elif lc.gap_percentage > 20 %}badge-warning{% else %}badge-primary{% endif %}">
+                {{ lc.gap_percentage|floatformat:0 }}% gap
+              </span>
+            </div>
+            <div class="text-right">
+              <div style="font-size:13px;color:var(--gray);">
+                {{ lc.current_score|floatformat:0 }}% / {{ lc.competency.required_score|floatformat:0 }}%
+              </div>
+            </div>
+          </div>
+          <div class="progress mb-2">
+            <div class="progress-bar {{ lc.get_status }}" style="width:{{ lc.current_score }}%"></div>
+          </div>
+          <div style="font-size:13px;color:var(--gray);">
+            <i class="bi bi-arrow-right"></i>
+            {% if lc.gap_percentage > 40 %}
+              High priority — Start with beginner courses in this area immediately.
+            {% elif lc.gap_percentage > 20 %}
+              Medium priority — Take intermediate courses to close this gap.
+            {% else %}
+              Developing — Advanced coursework will make you proficient.
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+
+        {% else %}
+        <div class="text-center py-4">
+          <i class="bi bi-clipboard-data" style="font-size:48px;color:#d1d5db;"></i>
+          <p class="text-muted mt-2">Complete assessments to generate your personalized roadmap.</p>
+          <a href="{% url 'competencies:assessment_list' %}" class="btn btn-primary">Start Assessment</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Weekly Plan -->
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-calendar-week text-primary"></i> Suggested Weekly Plan</h5></div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% for day in "12345"|make_list %}
+          <div class="col-md-6">
+            <div style="background:var(--light-gray);border-radius:var(--radius);padding:14px;">
+              <div style="font-weight:700;font-size:13px;color:var(--primary);margin-bottom:8px;">
+                {% if forloop.counter == 1 %}Monday
+                {% elif forloop.counter == 2 %}Tuesday
+                {% elif forloop.counter == 3 %}Wednesday
+                {% elif forloop.counter == 4 %}Thursday
+                {% else %}Friday{% endif %}
+              </div>
+              <div style="font-size:13px;color:var(--dark);">
+                {% if forloop.counter == 1 %}
+                  <i class="bi bi-play-circle text-primary"></i> Watch course videos (1 hr)
+                {% elif forloop.counter == 2 %}
+                  <i class="bi bi-book text-warning"></i> Read learning materials (45 min)
+                {% elif forloop.counter == 3 %}
+                  <i class="bi bi-patch-question text-success"></i> Practice quiz (30 min)
+                {% elif forloop.counter == 4 %}
+                  <i class="bi bi-chat-dots text-primary"></i> AI Assistant Q&A (30 min)
+                {% else %}
+                  <i class="bi bi-clipboard-check text-danger"></i> Competency review (1 hr)
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+          <div class="col-12">
+            <div style="background:#fef3c7;border-radius:var(--radius);padding:14px;border:1px solid #fcd34d;">
+              <i class="bi bi-lightbulb text-warning"></i>
+              <strong>Tip:</strong> Aim for at least 5 hours of focused learning per week to close your competency gaps within 3 months.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommended Courses Sidebar -->
+  <div class="col-lg-4">
+    <div class="card sticky-top" style="top:80px;">
+      <div class="card-header"><h5><i class="bi bi-stars text-warning"></i> Top Recommendations</h5></div>
+      <div class="card-body" style="padding:0;">
+        {% for rec in recommendations %}
+        <div style="padding:14px;border-bottom:1px solid #f3f4f6;">
+          <div class="d-flex gap-2 mb-1">
+            <span class="badge badge-primary fs-xs">P{{ rec.priority }}</span>
+            {% if rec.course %}<span class="badge badge-info fs-xs">{{ rec.course.get_level_display }}</span>{% endif %}
+          </div>
+          <div style="font-size:14px;font-weight:600;margin-bottom:4px;">
+            {% if rec.course %}{{ rec.course.title|truncatechars:35 }}{% endif %}
+          </div>
+          <div style="font-size:12px;color:var(--gray);margin-bottom:8px;">{{ rec.reason|truncatechars:70 }}</div>
+          {% if rec.course %}
+          <a href="{% url 'learning:detail' rec.course.pk %}" class="btn btn-primary btn-sm">View</a>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="text-center py-4">
+          <p class="text-muted" style="font-size:13px;">Complete assessments to get recommendations.</p>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="card-footer">
+        <a href="{% url 'learning:recommendations' %}" class="btn btn-secondary btn-sm w-100">All Recommendations</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

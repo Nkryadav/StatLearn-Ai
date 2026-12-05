@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}My Learning Analytics{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-3">
+    <div class="stat-card">
+      <div class="stat-card-icon blue"><i class="bi bi-patch-question"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_quiz_attempts }}</div>
+        <div class="stat-card-label">Quiz Attempts</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-3">
+    <div class="stat-card">
+      <div class="stat-card-icon green"><i class="bi bi-graph-up"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ avg_score }}%</div>
+        <div class="stat-card-label">Avg Quiz Score</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-3">
+    <div class="stat-card">
+      <div class="stat-card-icon orange"><i class="bi bi-clock"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_hours }}h</div>
+        <div class="stat-card-label">Learning Hours</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-3">
+    <div class="stat-card">
+      <div class="stat-card-icon purple"><i class="bi bi-check-circle"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ completed_courses }}</div>
+        <div class="stat-card-label">Courses Done</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-bar-chart text-primary"></i> Competency Scores</h5></div>
+      <div class="card-body">
+        {% if competency_data %}
+        <canvas id="compChart" height="260"></canvas>
+        {% else %}
+        <p class="text-muted text-center py-4">No competency data yet. Take assessments to see your scores.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-graph-up text-primary"></i> Quiz Score History</h5></div>
+      <div class="card-body">
+        {% if quiz_history %}
+        <canvas id="quizChart" height="260"></canvas>
+        {% else %}
+        <p class="text-muted text-center py-4">No quiz history. Attempt some quizzes!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-table text-primary"></i> Quiz History</h5></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr><th>Quiz</th><th>Score</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for h in quiz_history %}
+              <tr>
+                <td style="font-weight:500;">{{ h.quiz__title|truncatechars:40 }}</td>
+                <td>
+                  <span class="badge {% if h.score >= 80 %}badge-success{% elif h.score >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+                    {{ h.score|floatformat:1 }}%
+                  </span>
+                </td>
+                <td class="text-muted" style="font-size:12px;">{{ h.completed_at|date:"d M Y, H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="3" class="text-center py-3 text-muted">No completed quizzes yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if competency_data %}
+const compLabels = [{% for d in competency_data %}"{{ d.competency__name|truncatechars:20 }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const compScores = [{% for d in competency_data %}{{ d.current_score|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const compRequired = [{% for d in competency_data %}{{ d.competency__required_score|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(document.getElementById('compChart'), {
+  type: 'bar',
+  data: {
+    labels: compLabels,
+    datasets: [
+      { label: 'Current', data: compScores, backgroundColor: '#1a56db', borderRadius: 4 },
+      { label: 'Required', data: compRequired, backgroundColor: '#e5e7eb', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { beginAtZero: true, max: 100 }, x: { grid: { display: false } } }
+  }
+});
+{% endif %}
+
+{% if quiz_history %}
+const quizLabels = [{% for h in quiz_history reversed %}"{{ h.completed_at|date:'d/m' }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const quizScores = [{% for h in quiz_history reversed %}{{ h.score|floatformat:1 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(document.getElementById('quizChart'), {
+  type: 'line',
+  data: {
+    labels: quizLabels,
+    datasets: [{
+      label: 'Quiz Score (%)',
+      data: quizScores,
+      borderColor: '#1a56db',
+      backgroundColor: 'rgba(26,86,219,0.1)',
+      tension: 0.4,
+      fill: true,
+      pointRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, max: 100 }, x: { grid: { display: false } } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

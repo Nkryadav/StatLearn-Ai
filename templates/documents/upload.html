@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Upload Document{% endblock %}
+{% block page_title %}Upload Document{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-cloud-upload text-primary"></i> Upload Learning Material</h5></div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" action="{% url 'documents:upload' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Document Title</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g., Introduction to Survey Methodology">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Select File</label>
+            <input type="file" name="file" class="form-control" accept=".pdf,.docx,.pptx,.txt" required>
+            <div class="form-text">Supported formats: PDF, DOCX, PPTX, TXT (Max 20 MB)</div>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-cloud-upload"></i> Upload & Process
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h5><i class="bi bi-info-circle text-primary"></i> What Happens Next</h5></div>
+      <div class="card-body">
+        <div class="d-flex flex-column gap-3">
+          {% for step in "123"|make_list %}
+          <div class="d-flex gap-3">
+            <div style="width:28px;height:28px;background:var(--primary);border-radius:50%;color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;">{{ forloop.counter }}</div>
+            <div style="font-size:14px;">
+              {% if forloop.counter == 1 %}Text is extracted from your document automatically
+              {% elif forloop.counter == 2 %}Document becomes available for AI quiz generation
+              {% else %}AI Assistant can answer questions based on the document{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-files text-primary"></i> My Documents</h5>
+        <span class="badge badge-primary">{{ documents|length }} documents</span>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Type</th><th>Size</th><th>Words</th><th>Status</th><th>Uploaded</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for doc in documents %}
+              <tr>
+                <td style="font-weight:500;">{{ doc.title|truncatechars:30 }}</td>
+                <td><span class="badge badge-info">{{ doc.file_type|upper }}</span></td>
+                <td class="text-muted">{{ doc.get_file_size_display }}</td>
+                <td>{{ doc.word_count|default:"—" }}</td>
+                <td>
+                  <span class="badge {% if doc.status == 'ready' %}badge-success{% elif doc.status == 'failed' %}badge-danger{% elif doc.status == 'processing' %}badge-warning{% else %}badge-secondary{% endif %}">
+                    {{ doc.get_status_display }}
+                  </span>
+                </td>
+                <td class="text-muted" style="font-size:12px;">{{ doc.uploaded_at|date:"d M Y" }}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <a href="{% url 'documents:detail' doc.pk %}" class="btn btn-sm btn-secondary">View</a>
+                    <form method="post" action="{% url 'documents:delete' doc.pk %}" onsubmit="return confirm('Delete this document?')">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="7" class="text-center py-4 text-muted">No documents uploaded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

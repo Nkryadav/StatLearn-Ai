@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.igot_course_title }}{% endblock %}
+{% block page_title %}iGOT Karmayogi Course Detail{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div style="background:linear-gradient(135deg,rgba(253,236,200,0.78),rgba(219,234,254,0.72));border-bottom:1px solid var(--glass-border);padding:28px 24px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;color:var(--dark);">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge badge-primary">iGOT Karmayogi • {{ course.get_category_display }}</span>
+          <span style="font-weight:600;"><i class="bi bi-star-fill text-warning"></i> {{ course.rating|floatformat:1 }} / 5.0</span>
+        </div>
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:8px;color:var(--dark);">{{ course.igot_course_title }}</h2>
+        <div style="font-size:13px;color:var(--gray);">
+          <i class="bi bi-building"></i> {{ course.igot_provider|default:"iGOT Karmayogi" }}
+          &nbsp;|&nbsp; <i class="bi bi-people"></i> {{ course.learners_enrolled }} enrolled
+          &nbsp;|&nbsp; <i class="bi bi-translate"></i> {{ course.language }}
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="d-flex gap-2 mb-3 flex-wrap">
+          <span class="badge badge-primary">{{ course.get_level_display }}</span>
+          <span class="badge badge-info"><i class="bi bi-clock"></i> {{ course.duration_hours }} hours</span>
+          {% if course.certificate_available %}<span class="badge badge-success"><i class="bi bi-award"></i> Completion Certificate</span>{% endif %}
+        </div>
+        <h6 class="fw-semibold">About This Course</h6>
+        <p style="font-size:14px;line-height:1.7;color:var(--dark);">{{ course.description }}</p>
+
+        {% if course.mapped_competencies.all %}
+        <div class="mt-3">
+          <h6 class="fw-semibold">Mapped Statistical Competencies</h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for c in course.mapped_competencies.all %}
+            <span class="badge badge-primary">{{ c.name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if course.modules_json %}
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="bi bi-list-ol text-primary"></i> Course Curriculum ({{ course.modules_json|length }} Modules)</h5>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% for mod in course.modules_json %}
+        <div style="padding:14px 20px;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;align-items:center;">
+          <div class="d-flex align-items-center gap-3">
+            <span style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;">{{ forloop.counter }}</span>
+            <span style="font-weight:500;font-size:14px;">{{ mod.title }}</span>
+          </div>
+          <span class="badge badge-secondary"><i class="bi bi-clock"></i> {{ mod.duration }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card sticky-top" style="top:80px;">
+      <div class="card-body">
+        {% if enrollment %}
+          <div class="text-center mb-3">
+            <span class="badge {% if enrollment.status == 'completed' %}badge-success{% else %}badge-primary{% endif %} mb-2" style="font-size:13px;padding:6px 14px;">
+              {{ enrollment.get_status_display }}
+            </span>
+            <div style="font-size:34px;font-weight:800;color:var(--primary);">{{ enrollment.progress_percentage|floatformat:0 }}%</div>
+            <div class="progress mt-2 mb-3">
+              <div class="progress-bar {% if enrollment.status == 'completed' %}proficient{% else %}developing{% endif %}" style="width:{{ enrollment.progress_percentage }}%"></div>
+            </div>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="sync_progress">
+            <label class="form-label">Update Course Progress (%)</label>
+            <input type="number" name="progress" class="form-control mb-3" min="0" max="100" value="{{ enrollment.progress_percentage|floatformat:0 }}">
+            <button type="submit" class="btn btn-primary w-100">
+              <i class="bi bi-arrow-repeat"></i> Save & Sync Progress
+            </button>
+          </form>
+        {% else %}
+          <div class="text-center">
+            <i class="bi bi-mortarboard" style="font-size:40px;color:var(--primary);"></i>
+            <h5 class="mt-2 mb-2">Enroll in Course</h5>
+            <p class="text-muted" style="font-size:13px;">Enroll to track your module progress and credit learning hours in StatLearn AI.</p>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="enroll">
+              <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-bookmark-plus"></i> Enroll Now
+              </button>
+            </form>
+          </div>
+        {% endif %}
+
+        {% if course.igot_course_url %}
+        <a href="{{ course.igot_course_url }}" target="_blank" rel="noopener" class="btn btn-secondary w-100 mt-2">
+          <i class="bi bi-box-arrow-up-right"></i> Open Course on iGOT Portal
+        </a>
+        {% endif %}
+        <a href="{% url 'igot:courses' %}" class="btn btn-secondary w-100 mt-2">
+          <i class="bi bi-arrow-left"></i> Back to iGOT Catalog
+        </a>
+      </div>
+      <div class="card-footer">
+        <dl class="mb-0" style="font-size:13px;">
+          <dt>Course ID</dt><dd><code>{{ course.igot_course_id }}</code></dd>
+          <dt>Level</dt><dd>{{ course.get_level_display }}</dd>
+          <dt>Duration</dt><dd>{{ course.duration_hours }} hours</dd>
+          <dt>Language</dt><dd>{{ course.language }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

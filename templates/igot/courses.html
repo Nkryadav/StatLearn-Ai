@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}iGOT Karmayogi Courses{% endblock %}
+{% block page_title %}iGOT Karmayogi Learning Hub{% endblock %}
+{% block content %}
+
+<!-- Recommended Based on Competency Gaps -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h5><i class="bi bi-stars text-warning"></i> Recommended for Your Competency Gaps</h5>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge badge-primary">Karmayogi Competency Match</span>
+      <form method="post" action="{% url 'igot:sync' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-secondary">
+          <i class="bi bi-arrow-repeat"></i> Sync Catalog
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for course in recommended_courses %}
+      <div class="col-md-4">
+        <div class="card h-100" style="border-top:3px solid #f59e0b;">
+          <div style="background:linear-gradient(135deg,rgba(253,236,200,0.75),rgba(219,234,254,0.68));border-bottom:1px solid var(--glass-border);padding:16px;color:var(--dark);">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge badge-primary">{{ course.get_category_display }}</span>
+              <span style="font-size:12px;font-weight:600;"><i class="bi bi-star-fill text-warning"></i> {{ course.rating|floatformat:1 }}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--gray);font-weight:500;"><i class="bi bi-building"></i> {{ course.igot_provider|truncatechars:36 }}</div>
+          </div>
+          <div class="card-body">
+            <div class="d-flex gap-1 mb-2 flex-wrap">
+              <span class="badge badge-primary">{{ course.get_level_display }}</span>
+              <span class="badge badge-info"><i class="bi bi-clock"></i> {{ course.duration_hours }}h</span>
+              <span class="badge badge-success">iGOT Karmayogi</span>
+            </div>
+            <h6 style="font-weight:700;margin-bottom:6px;">{{ course.igot_course_title }}</h6>
+            <p class="text-muted" style="font-size:12px;margin-bottom:10px;">{{ course.description|truncatechars:95 }}</p>
+            {% if course.mapped_competencies.all %}
+            <div class="d-flex flex-wrap gap-1">
+              {% for c in course.mapped_competencies.all|slice:":2" %}
+              <span class="badge badge-secondary" style="font-size:11px;">{{ c.name|truncatechars:22 }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="card-footer d-flex justify-content-between align-items-center">
+            <span class="text-muted" style="font-size:11px;"><i class="bi bi-people"></i> {{ course.learners_enrolled }} learners</span>
+            <a href="{% url 'igot:detail' course.pk %}" class="btn btn-primary btn-sm">
+              Explore <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search iGOT Catalog</label>
+        <input type="text" name="q" class="form-control" value="{{ query }}" placeholder="Course title, provider, or ID...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Level</label>
+        <select name="level" class="form-select">
+          <option value="">All Levels</option>
+          <option value="beginner" {% if level_filter == 'beginner' %}selected{% endif %}>Beginner</option>
+          <option value="intermediate" {% if level_filter == 'intermediate' %}selected{% endif %}>Intermediate</option>
+          <option value="advanced" {% if level_filter == 'advanced' %}selected{% endif %}>Advanced</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Competency Category</label>
+        <select name="category" class="form-select">
+          <option value="">All Categories</option>
+          <option value="domain" {% if category_filter == 'domain' %}selected{% endif %}>Domain Competency</option>
+          <option value="functional" {% if category_filter == 'functional' %}selected{% endif %}>Functional Competency</option>
+          <option value="digital" {% if category_filter == 'digital' %}selected{% endif %}>Digital & Data Skills</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search"></i> Filter</button>
+        <a href="{% url 'igot:courses' %}" class="btn btn-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Full iGOT Karmayogi Catalog -->
+<div class="card">
+  <div class="card-header">
+    <h5><i class="bi bi-globe text-primary"></i> iGOT Karmayogi Course Catalog ({{ all_courses|length }})</h5>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for course in all_courses %}
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge badge-primary">{{ course.get_category_display }}</span>
+              <span style="font-size:12px;color:var(--gray);"><i class="bi bi-star-fill text-warning"></i> {{ course.rating|floatformat:1 }}</span>
+            </div>
+            <h6 style="font-weight:700;margin-bottom:6px;">{{ course.igot_course_title }}</h6>
+            <div class="text-muted" style="font-size:12px;margin-bottom:8px;">
+              <i class="bi bi-building"></i> {{ course.igot_provider|default:"iGOT Karmayogi" }}
+            </div>
+            <p class="text-muted" style="font-size:13px;margin-bottom:10px;">{{ course.description|truncatechars:100 }}</p>
+            <div class="d-flex gap-2 flex-wrap mb-2">
+              <span class="badge badge-info">{{ course.get_level_display }}</span>
+              <span class="badge badge-secondary"><i class="bi bi-clock"></i> {{ course.duration_hours }}h</span>
+              <span class="badge badge-secondary">{{ course.language }}</span>
+              {% if course.certificate_available %}<span class="badge badge-success">Certificate</span>{% endif %}
+            </div>
+          </div>
+          <div class="card-footer d-flex justify-content-between align-items-center">
+            <span class="text-muted" style="font-size:11px;"><code>{{ course.igot_course_id }}</code></span>
+            <a href="{% url 'igot:detail' course.pk %}" class="btn btn-primary btn-sm">
+              <i class="bi bi-box-arrow-up-right"></i> View Details
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12 text-center py-4 text-muted">No courses match your filters.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

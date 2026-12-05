@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Competency Assessments{% endblock %}
+{% block page_title %}Competency Assessments{% endblock %}
+{% block content %}
+
+<!-- Generate Fresh Gemini AI Competency Assessment -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h5><i class="bi bi-stars text-primary"></i> Generate Competency Assessment with Gemini AI</h5>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{% url 'competencies:generate_ai' competencies.first.pk %}" id="aiAssessForm" class="row g-3 align-items-end">
+      {% csrf_token %}
+      <div class="col-md-5">
+        <label class="form-label">Select Competency</label>
+        <select id="aiCompSelect" class="form-select" onchange="updateAssessAction()">
+          {% for c in competencies %}
+          <option value="{% url 'competencies:generate_ai' c.pk %}">{{ c.name }} (Required: {{ c.required_score|floatformat:0 }}%)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Questions</label>
+        <select name="num_questions" class="form-select">
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+          <option value="15">15</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Difficulty</label>
+        <select name="difficulty" class="form-select">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-magic"></i> Generate & Start Test
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h5><i class="bi bi-clipboard-check text-primary"></i> Available Assessments</h5>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="table">
+        <thead><tr><th>Assessment</th><th>Competency</th><th>Duration</th><th>Questions</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for item in assessment_items %}
+          {% with assessment=item.assessment attempt=item.attempt %}
+          <tr>
+            <td style="font-weight:600;">{{ assessment.title }}</td>
+            <td>{{ assessment.competency.name }}</td>
+            <td>{{ assessment.duration_minutes }} min</td>
+            <td>{{ assessment.get_question_count }}</td>
+            <td>
+              {% if attempt %}
+                <span class="badge badge-success">Completed ({{ attempt.score|floatformat:1 }}%)</span>
+              {% else %}
+                <span class="badge badge-primary">Available</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if attempt %}
+                <a href="{% url 'competencies:assessment_result' attempt.pk %}" class="btn btn-sm btn-secondary">View Result</a>
+                <a href="{% url 'competencies:take' assessment.pk %}" class="btn btn-sm btn-primary">Retake</a>
+              {% else %}
+                <a href="{% url 'competencies:take' assessment.pk %}" class="btn btn-sm btn-primary">Start</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr><td colspan="6" class="text-center py-4 text-muted">No assessments available. Generate one above using Gemini AI!</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateAssessAction() {
+  const sel = document.getElementById('aiCompSelect');
+  const form = document.getElementById('aiAssessForm');
+  if (sel && form) form.action = sel.value;
+}
+</script>
+{% endblock %}

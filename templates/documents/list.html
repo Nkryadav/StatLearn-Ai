@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Documents{% endblock %}
+{% block page_title %}Document Library{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <p class="text-muted mb-0">{{ documents|length }} document(s) uploaded</p>
+  <a href="{% url 'documents:upload' %}" class="btn btn-primary">
+    <i class="bi bi-cloud-upload"></i> Upload Document
+  </a>
+</div>
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="table">
+        <thead><tr><th>Title</th><th>Type</th><th>Size</th><th>Words</th><th>Status</th><th>Uploaded By</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for doc in documents %}
+          <tr>
+            <td style="font-weight:600;">{{ doc.title|truncatechars:30 }}</td>
+            <td><span class="badge badge-info">{{ doc.file_type|upper }}</span></td>
+            <td class="text-muted">{{ doc.get_file_size_display }}</td>
+            <td>{{ doc.word_count|default:"—" }}</td>
+            <td>
+              <span class="badge {% if doc.status == 'ready' %}badge-success{% elif doc.status == 'failed' %}badge-danger{% elif doc.status == 'processing' %}badge-warning{% else %}badge-secondary{% endif %}">
+                {{ doc.get_status_display }}
+              </span>
+            </td>
+            <td class="text-muted" style="font-size:12px;">{{ doc.uploader.get_full_name }}</td>
+            <td class="text-muted" style="font-size:12px;">{{ doc.uploaded_at|date:"d M Y" }}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{% url 'documents:detail' doc.pk %}" class="btn btn-sm btn-secondary">View</a>
+                {% if doc.uploader == user or user.is_admin_user or user.is_staff %}
+                <form method="post" action="{% url 'documents:delete' doc.pk %}" onsubmit="return confirm('Delete this document?')">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="text-center py-5 text-muted">
+            <i class="bi bi-files" style="font-size:48px;color:#d1d5db;display:block;margin-bottom:12px;"></i>
+            No documents uploaded yet.
+            <br><a href="{% url 'documents:upload' %}" class="btn btn-primary btn-sm mt-2">Upload Now</a>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

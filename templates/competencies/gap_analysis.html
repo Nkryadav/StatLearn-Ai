@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Competency Gap Analysis{% endblock %}
+{% block page_title %}Competency Gap Analysis{% endblock %}
+{% block content %}
+
+{% if ai_report %}
+<div class="card mb-4">
+  <div class="card-header">
+    <h5><i class="bi bi-robot text-primary"></i> AI-Generated Gap Report</h5>
+    <span class="badge badge-primary">Powered by Gemini</span>
+  </div>
+  <div class="card-body">
+    <div style="font-size:14px;line-height:1.7;color:var(--dark);">{{ ai_report|linebreaks }}</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon blue"><i class="bi bi-clipboard-data"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ total_assessed }}</div>
+        <div class="stat-card-label">Competencies Assessed</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon red"><i class="bi bi-exclamation-triangle"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ gaps_count }}</div>
+        <div class="stat-card-label">Gaps Identified</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="stat-card-icon green"><i class="bi bi-check-circle"></i></div>
+      <div class="stat-card-body">
+        <div class="stat-card-value">{{ proficient_count }}</div>
+        <div class="stat-card-label">Proficient Areas</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart -->
+{% if gap_data %}
+<div class="card mb-4">
+  <div class="card-header"><h5><i class="bi bi-bar-chart text-primary"></i> Current vs Required Competency Levels</h5></div>
+  <div class="card-body">
+    <canvas id="gapChart" height="150"></canvas>
+  </div>
+</div>
+
+<!-- Detailed Table -->
+<div class="card">
+  <div class="card-header">
+    <h5><i class="bi bi-table text-primary"></i> Competency Details</h5>
+    <a href="{% url 'learning:recommendations' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-stars"></i> View Recommendations
+    </a>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Competency</th>
+            <th>Current Score</th>
+            <th>Required Score</th>
+            <th>Gap</th>
+            <th>Progress</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in gap_data %}
+          <tr>
+            <td style="font-weight:600;">{{ d.competency }}</td>
+            <td>
+              <span style="font-size:16px;font-weight:700;color:{% if d.current_score >= d.required_score %}var(--secondary){% elif d.current_score >= d.required_score|add:-20 %}var(--warning){% else %}var(--danger){% endif %}">
+                {{ d.current_score|floatformat:1 }}%
+              </span>
+            </td>
+            <td class="text-muted">{{ d.required_score|floatformat:0 }}%</td>
+            <td>
+              {% if d.gap > 0 %}
+              <span style="color:var(--danger);font-weight:600;">-{{ d.gap|floatformat:1 }}%</span>
+              {% else %}
+              <span style="color:var(--secondary);font-weight:600;">✓ Met</span>
+              {% endif %}
+            </td>
+            <td style="min-width:120px;">
+              <div class="progress">
+                <div class="progress-bar {{ d.status }}" style="width:{{ d.current_score }}%"></div>
+              </div>
+            </td>
+            <td>
+              <span class="badge badge-{{ d.status }}">
+                {% if d.status == 'proficient' %}✓ Proficient{% elif d.status == 'developing' %}⚡ Developing{% else %}⚠ Gap{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-clipboard-data" style="font-size:64px;color:#d1d5db;"></i>
+    <h4 class="mt-3">No Assessments Completed Yet</h4>
+    <p class="text-muted">Complete competency assessments to see your gap analysis.</p>
+    <a href="{% url 'competencies:assessment_list' %}" class="btn btn-primary">
+      <i class="bi bi-clipboard-check"></i> Take an Assessment
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% if unassessed %}
+<div class="card mt-4">
+  <div class="card-header"><h5><i class="bi bi-question-circle text-warning"></i> Not Yet Assessed ({{ unassessed|length }})</h5></div>
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2">
+      {% for c in unassessed %}
+      <span class="badge badge-secondary" style="font-size:13px;padding:6px 12px;">{{ c.name }}</span>
+      {% endfor %}
+    </div>
+    <p class="text-muted mt-3 mb-0" style="font-size:13px;">
+      <i class="bi bi-info-circle"></i> Take assessments for these competencies to get a complete gap analysis.
+    </p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if gap_data %}
+<script>
+const labels = {{ chart_labels|safe }};
+const current = {{ chart_current|safe }};
+const required = {{ chart_required|safe }};
+new Chart(document.getElementById('gapChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Current Score (%)', data: current, backgroundColor: '#1a56db', borderRadius: 4 },
+      { label: 'Required Score (%)', data: required, backgroundColor: '#e5e7eb', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { beginAtZero: true, max: 100, grid: { color: '#f3f4f6' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% block title %}AI Chat Assistant{% endblock %}
+{% block page_title %}AI Learning Assistant{% endblock %}
+{% block content %}
+
+{% if ai_demo_mode %}
+<div class="demo-banner">
+  <i class="bi bi-info-circle-fill"></i>
+  <strong>Demo Mode</strong> — Running without a Gemini API key. AI responses are pre-built examples.
+  Add <code>GEMINI_API_KEY</code> in <code>.env</code> for full AI-powered responses.
+</div>
+{% endif %}
+
+<div class="chat-layout">
+  <!-- Sidebar -->
+  <div class="chat-sidebar">
+    <div style="padding:12px;border-bottom:1px solid #e5e7eb;">
+      <form method="post" action="{% url 'chatbot:new_conversation' %}">
+        {% csrf_token %}
+        <input type="hidden" name="title" value="New Conversation">
+        <select name="document_id" class="form-select mb-2" style="font-size:13px;">
+          <option value="">No document context</option>
+          {% for doc in documents %}
+          <option value="{{ doc.pk }}">📄 {{ doc.title|truncatechars:30 }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm w-100">
+          <i class="bi bi-plus"></i> New Chat
+        </button>
+      </form>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:8px;">
+      {% for conv in conversations %}
+      <a href="?conversation={{ conv.pk }}"
+         style="display:block;padding:10px 12px;border-radius:var(--radius);margin-bottom:4px;font-size:13px;color:var(--dark);transition:var(--transition);{% if current_conversation and current_conversation.pk == conv.pk %}background:var(--primary-light);color:var(--primary);{% endif %}"
+         onmouseover="this.style.background='var(--light-gray)'" onmouseout="{% if current_conversation and current_conversation.pk == conv.pk %}this.style.background='var(--primary-light)'{% else %}this.style.background='transparent'{% endif %}">
+        <i class="bi bi-chat-square-text"></i> {{ conv.title|truncatechars:25 }}
+        <div style="font-size:11px;color:var(--gray);">{{ conv.updated_at|timesince }} ago</div>
+      </a>
+      {% empty %}
+      <p class="text-muted text-center" style="font-size:13px;padding:16px;">No conversations yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Chat Main -->
+  <div class="chat-main">
+    <div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;background:var(--light-gray);">
+      {% if current_conversation %}
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <strong style="font-size:14px;">{{ current_conversation.title }}</strong>
+          {% if current_conversation.context_document %}
+          <span class="badge badge-primary ms-2">📄 {{ current_conversation.context_document.title|truncatechars:20 }}</span>
+          {% endif %}
+        </div>
+        <form method="post" action="{% url 'chatbot:delete' current_conversation.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-secondary" onclick="return confirm('Delete this conversation?')">
+            <i class="bi bi-trash"></i>
+          </button>
+        </form>
+      </div>
+      {% else %}
+      <span style="font-size:14px;color:var(--gray);">Start a new conversation</span>
+      {% endif %}
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      {% if not current_conversation %}
+      <div style="text-align:center;margin:auto;">
+        <div style="width:80px;height:80px;background:var(--primary-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:36px;">🤖</div>
+        <h4>StatLearn AI Assistant</h4>
+        <p class="text-muted" style="max-width:400px;margin:0 auto;">
+          Ask me anything about statistical methods, survey methodology, data analysis, 
+          or upload a document and I'll answer questions based on its content.
+        </p>
+        <div class="d-flex gap-2 flex-wrap justify-content-center mt-4">
+          {% for prompt in "12345"|make_list %}
+          <button class="btn btn-secondary btn-sm quick-prompt">
+            {% if forloop.counter == 1 %}What is stratified sampling?
+            {% elif forloop.counter == 2 %}Explain the CPI methodology
+            {% elif forloop.counter == 3 %}What are common survey errors?
+            {% elif forloop.counter == 4 %}How is GDP calculated?
+            {% else %}Explain hypothesis testing{% endif %}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      {% for msg in messages %}
+      <div class="chat-message {% if msg.role == 'user' %}user-message{% else %}assistant-message{% endif %}">
+        <div class="chat-avatar {% if msg.role == 'user' %}user{% else %}ai{% endif %}">
+          {% if msg.role == 'user' %}{{ request.user.get_full_name|first|upper }}{% else %}🤖{% endif %}
+        </div>
+        <div>
+          <div class="chat-bubble">{{ msg.content|linebreaks }}</div>
+          {% if msg.sources %}
+          <div style="font-size:11px;color:var(--gray);margin-top:4px;">
+            <i class="bi bi-journal-text"></i> Sources: {{ msg.sources|join:", " }}
+          </div>
+          {% endif %}
+          {% if msg.is_demo %}<div style="font-size:11px;color:var(--gray);margin-top:4px;">Demo response</div>{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div style="text-align:center;margin:auto;color:var(--gray);">
+        <i class="bi bi-chat-dots" style="font-size:48px;"></i>
+        <p class="mt-2">Start the conversation!</p>
+      </div>
+      {% endfor %}
+      {% endif %}
+      <div id="typingIndicator" style="display:none;" class="chat-message assistant-message">
+        <div class="chat-avatar ai">🤖</div>
+        <div class="chat-bubble">
+          <span>Thinking</span><span id="dots">...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Area -->
+    {% if current_conversation %}
+    <div class="chat-input-area">
+      <textarea id="chatInput" class="chat-input" placeholder="Ask anything about statistics, surveys, or your uploaded documents..." rows="1"></textarea>
+      <button id="sendBtn" class="btn btn-primary" onclick="sendMessage()">
+        <i class="bi bi-send"></i>
+      </button>
+    </div>
+    {% else %}
+    <div class="chat-input-area">
+      <div class="text-muted text-center w-100" style="font-size:13px;">
+        Create a new conversation to start chatting.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if current_conversation %}
+<script>
+const conversationId = {{ current_conversation.pk }};
+const messagesDiv = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+
+function scrollToBottom() {
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+scrollToBottom();
+
+// Auto-resize textarea
+chatInput.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+// Enter to send (Shift+Enter for newline)
+chatInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Quick prompts
+document.querySelectorAll('.quick-prompt').forEach(btn => {
+  btn.addEventListener('click', function() {
+    if (chatInput) {
+      chatInput.value = this.textContent.trim();
+      sendMessage();
+    }
+  });
+});
+
+function addMessage(role, content, isDemo, sources) {
+  const div = document.createElement('div');
+  div.className = `chat-message ${role === 'user' ? 'user-message' : 'assistant-message'}`;
+  const srcHtml = (sources && sources.length)
+    ? `<div style="font-size:11px;color:var(--gray);margin-top:4px;"><i class="bi bi-journal-text"></i> Sources: ${sources.join(', ')}</div>`
+    : '';
+  div.innerHTML = `
+    <div class="chat-avatar ${role === 'user' ? 'user' : 'ai'}">${role === 'user' ? '{{ request.user.get_full_name|first|upper }}' : '🤖'}</div>
+    <div>
+      <div class="chat-bubble">${content.replace(/\n/g, '<br>')}</div>
+      ${srcHtml}
+      ${isDemo ? '<div style="font-size:11px;color:var(--gray);margin-top:4px;">Demo response</div>' : ''}
+    </div>
+  `;
+  messagesDiv.insertBefore(div, document.getElementById('typingIndicator'));
+  scrollToBottom();
+}
+
+async function sendMessage() {
+  const message = chatInput.value.trim();
+  if (!message) return;
+
+  addMessage('user', message, false);
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+
+  document.getElementById('typingIndicator').style.display = 'flex';
+  scrollToBottom();
+
+  try {
+    const resp = await fetch('{% url "chatbot:send_message" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({
+        message: message,
+        conversation_id: conversationId
+      })
+    });
+    const data = await resp.json();
+    document.getElementById('typingIndicator').style.display = 'none';
+
+    if (data.success) {
+      addMessage('assistant', data.response, data.is_demo, data.sources || []);
+    } else {
+      addMessage('assistant', 'Sorry, an error occurred. Please try again.', false);
+    }
+  } catch(e) {
+    document.getElementById('typingIndicator').style.display = 'none';
+    addMessage('assistant', 'Connection error. Please check your network.', false);
+  }
+}
+</script>
+{% endif %}
+{% endblock %}

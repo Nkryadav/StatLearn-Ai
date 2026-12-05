@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Attempt: {{ quiz.title }}{% endblock %}
+{% block page_title %}Quiz Attempt{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="mb-0">{{ quiz.title }}</h5>
+          <span class="badge badge-info">{{ quiz.get_difficulty_display }}</span>
+        </div>
+        <div class="quiz-progress-bar">
+          <div class="quiz-progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <p class="text-muted fs-sm mb-0">{{ questions|length }} questions • Answer all and submit</p>
+      </div>
+    </div>
+
+    <form method="post" id="quizForm">
+      {% csrf_token %}
+      {% for question in questions %}
+      <div class="card mb-3 quiz-question" id="question-{{ forloop.counter }}" style="{% if not forloop.first %}display:none;{% endif %}">
+        <div class="card-body">
+          <div class="d-flex gap-2 mb-3">
+            <span class="badge badge-primary">{{ forloop.counter }} / {{ questions|length }}</span>
+            <span class="badge {% if question.difficulty == 'easy' %}badge-success{% elif question.difficulty == 'medium' %}badge-warning{% else %}badge-danger{% endif %}">
+              {{ question.get_difficulty_display }}
+            </span>
+            {% if question.topic %}<span class="badge badge-secondary">{{ question.topic }}</span>{% endif %}
+          </div>
+          <p style="font-size:16px;font-weight:600;margin-bottom:16px;">{{ question.question_text }}</p>
+          {% for key, text in question.get_options %}
+          <label class="quiz-option">
+            <input type="radio" name="q_{{ question.id }}" value="{{ key }}">
+            <span class="quiz-option-label"><strong>{{ key|upper }}.</strong> {{ text }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+          {% if not forloop.first %}
+          <button type="button" class="btn btn-secondary" onclick="prevQuestion({{ forloop.counter }})">
+            <i class="bi bi-arrow-left"></i> Previous
+          </button>
+          {% else %}<span></span>{% endif %}
+          {% if not forloop.last %}
+          <button type="button" class="btn btn-primary" onclick="nextQuestion({{ forloop.counter }})">
+            Next <i class="bi bi-arrow-right"></i>
+          </button>
+          {% else %}
+          <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+            <i class="bi bi-check-lg"></i> Submit Quiz
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentQ = 1;
+const total = {{ questions|length }};
+
+function showQuestion(n) {
+  document.querySelectorAll('.quiz-question').forEach(el => el.style.display = 'none');
+  document.getElementById('question-' + n).style.display = 'block';
+  currentQ = n;
+  document.getElementById('progressFill').style.width = ((n - 1) / total * 100) + '%';
+}
+
+function nextQuestion(n) {
+  showQuestion(n + 1);
+}
+function prevQuestion(n) {
+  showQuestion(n - 1);
+}
+
+// Highlight selected option
+document.addEventListener('change', function(e) {
+  if (e.target.type === 'radio') {
+    const container = e.target.closest('.card');
+    container.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+    e.target.closest('.quiz-option').classList.add('selected');
+  }
+});
+
+// Confirm before submit
+document.getElementById('quizForm').addEventListener('submit', function(e) {
+  const radios = document.querySelectorAll('.quiz-question');
+  let unanswered = 0;
+  document.querySelectorAll('[name^="q_"]').forEach(input => {
+    const name = input.name;
+    if (!document.querySelector(`input[name="${name}"]:checked`)) {
+      // unique names
+    }
+  });
+  // Simple confirm
+  if (!confirm('Submit your answers? You cannot change them after submission.')) {
+    e.preventDefault();
+  }
+});
+</script>
+{% endblock %}

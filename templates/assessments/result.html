@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Quiz Result{% endblock %}
+{% block page_title %}Quiz Result{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <!-- Score -->
+    <div class="card mb-4" style="border:none;background:{% if attempt.score >= 80 %}linear-gradient(135deg,#059669,#0e9f6e){% elif attempt.score >= 60 %}linear-gradient(135deg,#b45309,#e3a008){% else %}linear-gradient(135deg,#b91c1c,#e02424){% endif %};color:white;">
+      <div class="card-body text-center py-5">
+        <div style="font-size:72px;font-weight:800;line-height:1;">{{ attempt.score|floatformat:1 }}%</div>
+        <div style="font-size:20px;margin-top:12px;">
+          {% if attempt.score >= 80 %}🎉 Excellent Work!{% elif attempt.score >= 60 %}✅ Good Effort!{% else %}📖 Keep Practicing{% endif %}
+        </div>
+        <div style="margin-top:12px;font-size:15px;opacity:0.9;">
+          {{ attempt.correct_answers }} correct out of {{ attempt.total_questions }} questions
+        </div>
+        {% if attempt.quiz.competency %}
+        <div style="margin-top:8px;font-size:13px;opacity:0.8;">
+          Competency score updated: {{ attempt.quiz.competency.name }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Answers -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5><i class="bi bi-list-check text-primary"></i> Detailed Review</h5>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% for item in questions_with_results %}
+        <div style="padding:16px;border-bottom:1px solid #f3f4f6;">
+          <div class="d-flex gap-2 mb-2">
+            <span class="badge {% if item.is_correct %}badge-success{% else %}badge-danger{% endif %}">
+              {% if item.is_correct %}✓ Correct{% else %}✗ Incorrect{% endif %}
+            </span>
+            <span class="badge badge-secondary">{{ item.question.get_difficulty_display }}</span>
+            {% if item.question.topic %}<span class="badge badge-info">{{ item.question.topic }}</span>{% endif %}
+          </div>
+          <p style="font-weight:600;margin-bottom:8px;">{{ item.question.question_text }}</p>
+          <div class="fs-sm text-muted">
+            Your answer: <strong>{{ item.selected|upper|default:"(not answered)" }}</strong>
+            {% if not item.is_correct %}
+            → Correct: <strong style="color:var(--secondary);">{{ item.question.correct_answer|upper }}. {{ item.question.get_correct_text }}</strong>
+            {% endif %}
+          </div>
+          {% if item.question.explanation %}
+          <div class="alert alert-info mt-2" style="font-size:13px;padding:8px 12px;margin-bottom:0;">
+            <i class="bi bi-lightbulb"></i> {{ item.question.explanation }}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-3 flex-wrap">
+      <a href="{% url 'assessments:quiz_list' %}" class="btn btn-primary"><i class="bi bi-collection"></i> More Quizzes</a>
+      <a href="{% url 'assessments:history' %}" class="btn btn-secondary"><i class="bi bi-clock-history"></i> Quiz History</a>
+      <a href="{% url 'chatbot:home' %}" class="btn btn-secondary"><i class="bi bi-chat-dots"></i> Ask AI Assistant</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

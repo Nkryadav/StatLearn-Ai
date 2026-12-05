@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}{{ quiz.title }} — Review{% endblock %}
+{% block page_title %}Quiz Review{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">
+        <div>
+          <h5 class="mb-1">{{ quiz.title }}</h5>
+          <div class="d-flex gap-2">
+            <span class="badge badge-info">{{ quiz.get_difficulty_display }}</span>
+            <span class="badge {% if quiz.status == 'published' %}badge-success{% elif quiz.status == 'pending' %}badge-warning{% else %}badge-secondary{% endif %}">
+              {{ quiz.get_status_display }}
+            </span>
+            {% if quiz.is_demo %}<span class="badge badge-demo"><i class="bi bi-info-circle"></i> Demo Questions</span>{% endif %}
+          </div>
+        </div>
+        {% if can_manage and quiz.status != 'published' %}
+        <form method="post" class="d-flex gap-2">
+          {% csrf_token %}
+          <button name="action" value="publish" type="submit" class="btn btn-success btn-sm">
+            <i class="bi bi-check-circle"></i> Approve & Publish
+          </button>
+          <button name="action" value="archive" type="submit" class="btn btn-secondary btn-sm">Archive</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if quiz.is_demo %}
+    <div class="demo-banner mb-4">
+      <i class="bi bi-info-circle-fill"></i>
+      These are <strong>demo questions</strong> generated without an AI API key.
+      Add a <code>GEMINI_API_KEY</code> in your <code>.env</code> to generate real AI questions from your documents.
+    </div>
+    {% endif %}
+
+    {% for question in questions %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex gap-2 mb-3 align-items-center">
+          <span class="badge badge-primary">Q{{ forloop.counter }}</span>
+          <span class="badge {% if question.difficulty == 'easy' %}badge-success{% elif question.difficulty == 'medium' %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ question.get_difficulty_display }}
+          </span>
+          {% if question.topic %}<span class="badge badge-secondary">{{ question.topic }}</span>{% endif %}
+          {% if can_manage %}
+          <button type="button" class="btn btn-sm btn-secondary ms-auto" data-bs-toggle="collapse" data-bs-target="#edit-q-{{ question.pk }}">
+            <i class="bi bi-pencil"></i> Edit
+          </button>
+          {% endif %}
+        </div>
+        {% if can_manage %}
+        <div class="collapse mb-3" id="edit-q-{{ question.pk }}">
+          <form method="post" class="p-3 border rounded bg-light">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_question">
+            <input type="hidden" name="question_id" value="{{ question.pk }}">
+            <div class="mb-2">
+              <label class="form-label">Question</label>
+              <textarea name="question_text" class="form-control" rows="2" required>{{ question.question_text }}</textarea>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-md-6"><label class="form-label">Option A</label><input type="text" name="option_a" class="form-control" value="{{ question.option_a }}" required></div>
+              <div class="col-md-6"><label class="form-label">Option B</label><input type="text" name="option_b" class="form-control" value="{{ question.option_b }}" required></div>
+              <div class="col-md-6"><label class="form-label">Option C</label><input type="text" name="option_c" class="form-control" value="{{ question.option_c }}"></div>
+              <div class="col-md-6"><label class="form-label">Option D</label><input type="text" name="option_d" class="form-control" value="{{ question.option_d }}"></div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-md-4">
+                <label class="form-label">Correct Answer</label>
+                <select name="correct_answer" class="form-select">
+                  <option value="a" {% if question.correct_answer == 'a' %}selected{% endif %}>A</option>
+                  <option value="b" {% if question.correct_answer == 'b' %}selected{% endif %}>B</option>
+                  <option value="c" {% if question.correct_answer == 'c' %}selected{% endif %}>C</option>
+                  <option value="d" {% if question.correct_answer == 'd' %}selected{% endif %}>D</option>
+                </select>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label">Explanation</label>
+                <input type="text" name="explanation" class="form-control" value="{{ question.explanation }}">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Save Question</button>
+          </form>
+        </div>
+        {% endif %}
+        <p style="font-size:15px;font-weight:600;margin-bottom:12px;">{{ question.question_text }}</p>
+        {% for key, text in question.get_options %}
+        <div class="quiz-option {% if key == question.correct_answer %}correct{% endif %}" style="cursor:default;">
+          <span style="width:24px;height:24px;border-radius:50%;background:{% if key == question.correct_answer %}var(--secondary){% else %}#e5e7eb{% endif %};color:{% if key == question.correct_answer %}white{% else %}var(--dark){% endif %};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;">{{ key|upper }}</span>
+          <span class="quiz-option-label {% if key == question.correct_answer %}fw-bold{% endif %}">{{ text }}</span>
+          {% if key == question.correct_answer %}<i class="bi bi-check-circle-fill text-success ms-auto"></i>{% endif %}
+        </div>
+        {% endfor %}
+        {% if question.explanation %}
+        <div class="alert alert-info mt-2" style="font-size:13px;padding:10px 14px;">
+          <i class="bi bi-lightbulb"></i> <strong>Explanation:</strong> {{ question.explanation }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card sticky-top" style="top:80px;">
+      <div class="card-header"><h5>Quiz Info</h5></div>
+      <div class="card-body">
+        <dl>
+          <dt>Questions</dt><dd>{{ quiz.get_question_count }}</dd>
+          <dt>Difficulty</dt><dd>{{ quiz.get_difficulty_display }}</dd>
+          <dt>Source</dt><dd>{{ quiz.source_document.title|default:"Manual/Demo" }}</dd>
+          <dt>Competency</dt><dd>{{ quiz.competency.name|default:"General" }}</dd>
+          <dt>Created by</dt><dd>{{ quiz.created_by.get_full_name|default:quiz.created_by.username }}</dd>
+          <dt>Status</dt>
+          <dd><span class="badge {% if quiz.status == 'published' %}badge-success{% else %}badge-warning{% endif %}">{{ quiz.get_status_display }}</span></dd>
+        </dl>
+        <div class="d-flex flex-column gap-2 mt-3">
+          {% if quiz.status == 'published' %}
+          <a href="{% url 'assessments:attempt' quiz.pk %}" class="btn btn-primary">
+            <i class="bi bi-play"></i> Attempt Quiz
+          </a>
+          {% endif %}
+          <a href="{% url 'assessments:quiz_list' %}" class="btn btn-secondary">Back to Quizzes</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

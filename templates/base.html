@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}StatLearn AI{% endblock %} | India's Statistical Learning Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+{% load static %}
+<link href="{% static 'css/main.css' %}" rel="stylesheet">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="app-wrapper">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+      <div class="sidebar-brand-text">
+        <h6>StatLearn AI</h6>
+        <small>India Statistical System</small>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- Learner Nav -->
+      <span class="nav-section-label">Main</span>
+      <a href="{% url 'dashboard:home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+        <i class="bi bi-grid-1x2"></i> Dashboard
+      </a>
+
+      {% if user.role == 'learner' or user.role == 'admin' or user.is_staff %}
+      <span class="nav-section-label">Learning</span>
+      <a href="{% url 'learning:catalog' %}" class="nav-link">
+        <i class="bi bi-collection-play"></i> Course Catalog
+      </a>
+      <a href="{% url 'learning:my_courses' %}" class="nav-link">
+        <i class="bi bi-bookmark-check"></i> My Courses
+      </a>
+      <a href="{% url 'learning:recommendations' %}" class="nav-link">
+        <i class="bi bi-stars"></i> Recommendations
+      </a>
+      <a href="{% url 'learning:roadmap' %}" class="nav-link">
+        <i class="bi bi-map"></i> Learning Roadmap
+      </a>
+
+      <span class="nav-section-label">Assessment</span>
+      <a href="{% url 'competencies:assessment_list' %}" class="nav-link">
+        <i class="bi bi-clipboard-check"></i> Competency Tests
+      </a>
+      <a href="{% url 'competencies:gap_analysis' %}" class="nav-link">
+        <i class="bi bi-bar-chart-line"></i> Gap Analysis
+      </a>
+      <a href="{% url 'assessments:quiz_list' %}" class="nav-link">
+        <i class="bi bi-patch-question"></i> Quizzes
+      </a>
+      <a href="{% url 'assessments:history' %}" class="nav-link">
+        <i class="bi bi-clock-history"></i> Quiz History
+      </a>
+      {% endif %}
+
+      {% if user.role == 'trainer' or user.role == 'admin' or user.is_staff %}
+      <span class="nav-section-label">Content</span>
+      <a href="{% url 'documents:upload' %}" class="nav-link">
+        <i class="bi bi-cloud-upload"></i> Upload Documents
+      </a>
+      <a href="{% url 'assessments:generator' %}" class="nav-link">
+        <i class="bi bi-magic"></i> AI Quiz Generator
+      </a>
+      {% endif %}
+
+      <span class="nav-section-label">Tools</span>
+      <a href="{% url 'chatbot:home' %}" class="nav-link">
+        <i class="bi bi-chat-dots"></i> AI Assistant
+      </a>
+      <a href="{% url 'igot:courses' %}" class="nav-link">
+        <i class="bi bi-globe"></i> iGOT Courses
+      </a>
+      <a href="{% url 'analytics:learner' %}" class="nav-link">
+        <i class="bi bi-bar-chart"></i> Analytics
+      </a>
+
+      {% if user.role == 'admin' or user.is_staff %}
+      <span class="nav-section-label">Admin</span>
+      <a href="{% url 'dashboard:admin' %}" class="nav-link">
+        <i class="bi bi-speedometer2"></i> Admin Dashboard
+      </a>
+      <a href="{% url 'analytics:admin' %}" class="nav-link">
+        <i class="bi bi-graph-up"></i> Admin Analytics
+      </a>
+      <a href="/admin/" class="nav-link">
+        <i class="bi bi-gear"></i> Django Admin
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{% url 'accounts:profile' %}" class="nav-link">
+        <i class="bi bi-person-circle"></i> My Profile
+      </a>
+      <a href="{% url 'accounts:logout' %}" class="nav-link">
+        <i class="bi bi-box-arrow-right"></i> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="btn btn-secondary btn-sm d-md-none" onclick="toggleSidebar()" style="margin-right:12px;">
+        <i class="bi bi-list"></i>
+      </button>
+      <h1 class="topbar-title">{% block page_title %}StatLearn AI{% endblock %}</h1>
+      <div class="topbar-actions">
+        {% if AI_DEMO_MODE %}
+        <span class="badge badge-demo"><i class="bi bi-info-circle"></i> AI Demo Mode</span>
+        {% else %}
+        <span class="badge badge-success"><i class="bi bi-stars"></i> Gemini AI Live</span>
+        {% endif %}
+        <div class="dropdown">
+          <button class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+            <div class="user-avatar-placeholder" style="display:inline-flex;width:24px;height:24px;font-size:11px;">
+              {{ user.get_full_name|first|upper|default:user.username|first|upper }}
+            </div>
+            {{ user.get_full_name|default:user.username|truncatechars:15 }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person"></i> Profile</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main class="page-content">
+      <!-- Messages -->
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+        {% if message.tags == 'success' %}<i class="bi bi-check-circle"></i>
+        {% elif message.tags == 'warning' %}<i class="bi bi-exclamation-triangle"></i>
+        {% elif message.tags == 'error' or message.tags == 'danger' %}<i class="bi bi-x-circle"></i>
+        {% else %}<i class="bi bi-info-circle"></i>{% endif %}
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% else %}
+<!-- Public pages (no sidebar) -->
+{% for message in messages %}
+<div class="alert alert-{{ message.tags }} alert-dismissible" style="margin:0;border-radius:0;" role="alert">
+  {{ message }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+{% block public_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% load static %}
+<script src="{% static 'js/main.js' %}"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+// Active nav link
+document.querySelectorAll('.sidebar-nav .nav-link').forEach(link => {
+  if (link.href === window.location.href) link.classList.add('active');
+});
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

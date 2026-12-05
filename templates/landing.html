@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block public_content %}
+<!-- LANDING PAGE -->
+<section class="landing-hero">
+  <div class="container landing-hero-content">
+    <div class="row align-items-center min-vh-100 py-5">
+      <div class="col-lg-6">
+        <div class="mb-3">
+          <span class="badge" style="background:rgba(255,252,246,0.85);color:var(--primary);border:1px solid var(--glass-border);padding:7px 14px;font-size:12.5px;backdrop-filter:blur(10px);">
+            <i class="bi bi-graph-up-arrow"></i> India's Official Statistical System
+          </span>
+        </div>
+        <h1 class="landing-title">
+          AI-Powered Learning for <span style="color:var(--primary);">Statistical Excellence</span>
+        </h1>
+        <p class="landing-subtitle">
+          StatLearn AI identifies your competency gaps, recommends personalized YouTube &amp; iGOT training,
+          and generates Gemini AI quizzes from your learning materials.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-rocket-takeoff"></i> Get Started
+          </a>
+          <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-lg">
+            <i class="bi bi-box-arrow-in-right"></i> Sign In
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-6 d-none d-lg-block">
+        <div class="p-4">
+          <div class="glass-card" style="padding:28px;">
+            <div class="row g-3">
+              {% for item in "1234"|make_list %}
+              <div class="col-6">
+                <div style="background:rgba(255,253,249,0.75);border:1px solid var(--glass-border);border-radius:14px;padding:20px;text-align:center;box-shadow:var(--shadow);">
+                  {% if forloop.counter == 1 %}
+                    <div style="font-size:28px;font-weight:800;color:var(--primary);">12+</div>
+                    <div style="font-size:12px;color:var(--gray);font-weight:600;">Competency Areas</div>
+                  {% elif forloop.counter == 2 %}
+                    <div style="font-size:28px;font-weight:800;color:var(--secondary);">Gemini AI</div>
+                    <div style="font-size:12px;color:var(--gray);font-weight:600;">Quizzes &amp; Gap Reports</div>
+                  {% elif forloop.counter == 3 %}
+                    <div style="font-size:28px;font-weight:800;color:var(--warm-gold);">YouTube</div>
+                    <div style="font-size:12px;color:var(--gray);font-weight:600;">Curated Playlists</div>
+                  {% else %}
+                    <div style="font-size:28px;font-weight:800;color:var(--accent);">RAG</div>
+                    <div style="font-size:12px;color:var(--gray);font-weight:600;">Document Chatbot</div>
+                  {% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="landing-features">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 style="font-size:36px;font-weight:800;color:var(--dark);">Everything You Need to Excel</h2>
+      <p class="text-muted" style="font-size:16px;max-width:600px;margin:0 auto;">
+        A complete AI-powered platform designed for India's statistical professionals
+      </p>
+    </div>
+    <div class="row g-4">
+      {% for feature in features %}
+      <div class="col-md-4">
+        <div class="card p-4 h-100">
+          <div class="feature-icon"><i class="bi {{ feature.icon }}"></i></div>
+          <h5 style="font-weight:700;margin-bottom:8px;">{{ feature.title }}</h5>
+          <p class="text-muted" style="font-size:14px;margin:0;">{{ feature.description }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section style="padding:72px 0;text-align:center;">
+  <div class="container">
+    <div class="glass-card p-5" style="max-width:820px;margin:0 auto;">
+      <h2 style="font-size:32px;font-weight:800;margin-bottom:12px;color:var(--dark);">Start Your Learning Journey Today</h2>
+      <p style="font-size:16px;color:var(--gray);margin-bottom:28px;">
+        Join India's statistical officers improving their competencies with AI &amp; structured video courses
+      </p>
+      <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg" style="padding:14px 32px;">
+        <i class="bi bi-rocket-takeoff"></i> Create Free Account
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer style="background:rgba(246,240,228,0.8);border-top:1px solid var(--glass-border);color:var(--gray);padding:24px 0;text-align:center;font-size:13px;">
+  <div class="container">
+    StatLearn AI — Developed for India's Official Statistical System &nbsp;|&nbsp;
+    Powered by Google Gemini &nbsp;|&nbsp; Integrated with iGOT Karmayogi
+  </div>
+</footer>
+{% endblock %}

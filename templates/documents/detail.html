@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Document: {{ document.title }}{% endblock %}
+{% block page_title %}Document Details{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h5>{{ document.title }}</h5>
+          <div class="d-flex gap-2 mt-1">
+            <span class="badge badge-info">{{ document.file_type|upper }}</span>
+            <span class="badge {% if document.status == 'ready' %}badge-success{% elif document.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">
+              {{ document.get_status_display }}
+            </span>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'assessments:generator' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-magic"></i> Generate Quiz
+          </a>
+          <a href="{% url 'documents:list' %}" class="btn btn-secondary btn-sm">Back</a>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if document.extracted_text %}
+        <h6 class="fw-semibold mb-3">Extracted Text Preview</h6>
+        <div style="background:var(--light-gray);border-radius:var(--radius);padding:16px;max-height:400px;overflow-y:auto;font-size:13px;line-height:1.7;white-space:pre-wrap;font-family:monospace;">{{ document.extracted_text|truncatechars:3000 }}</div>
+        {% if document.word_count > 500 %}
+        <p class="text-muted mt-2" style="font-size:12px;">
+          <i class="bi bi-info-circle"></i> Showing preview. Full document: {{ document.word_count }} words, {{ document.page_count }} pages.
+        </p>
+        {% endif %}
+        {% elif document.error_message %}
+        <div class="alert alert-danger">
+          <i class="bi bi-exclamation-triangle"></i> <strong>Extraction Error:</strong> {{ document.error_message }}
+        </div>
+        {% else %}
+        <p class="text-muted">No text extracted yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h5>File Information</h5></div>
+      <div class="card-body">
+        <dl>
+          <dt>Title</dt><dd>{{ document.title }}</dd>
+          <dt>File Type</dt><dd><span class="badge badge-info">{{ document.file_type|upper }}</span></dd>
+          <dt>File Size</dt><dd>{{ document.get_file_size_display }}</dd>
+          <dt>Pages</dt><dd>{{ document.page_count|default:"—" }}</dd>
+          <dt>Words</dt><dd>{{ document.word_count|default:"—" }}</dd>
+          <dt>Uploaded by</dt><dd>{{ document.uploader.get_full_name }}</dd>
+          <dt>Upload Date</dt><dd>{{ document.uploaded_at|date:"d M Y, H:i" }}</dd>
+          <dt>Processed</dt><dd>{{ document.processed_at|date:"d M Y, H:i"|default:"—" }}</dd>
+        </dl>
+        {% if document.status == 'ready' %}
+        <a href="{% url 'assessments:generator' %}?doc={{ document.pk }}" class="btn btn-primary w-100 mt-2">
+          <i class="bi bi-magic"></i> Generate Quiz from This Doc
+        </a>
+        <a href="{% url 'chatbot:home' %}" class="btn btn-secondary w-100 mt-2">
+          <i class="bi bi-chat-dots"></i> Ask AI About This Doc
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
